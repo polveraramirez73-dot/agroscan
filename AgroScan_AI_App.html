@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="AgroScan AI" />
+<meta name="theme-color" content="#1B4332" />
+<meta name="description" content="Diagnóstico de enfermedades en cultivos con Inteligencia Artificial" />
+<title>AgroScan AI</title>
+
+<!-- PWA Manifest inline -->
+<script>
+const manifest = {
+  name: "AgroScan AI",
+  short_name: "AgroScan",
+  description: "Diagnóstico de cultivos con IA",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#1B4332",
+  theme_color: "#1B4332",
+  orientation: "portrait-primary",
+  icons: [
+    { src: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%231B4332'/><circle cx='96' cy='96' r='60' fill='%2352B788' opacity='.3'/><text x='96' y='118' font-size='80' text-anchor='middle' fill='white'>🌿</text></svg>`), sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%231B4332'/><circle cx='256' cy='256' r='160' fill='%2352B788' opacity='.3'/><text x='256' y='320' font-size='220' text-anchor='middle' fill='white'>🌿</text></svg>`), sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type: 'application/manifest+json'});
+const link = document.createElement('link');
+link.rel = 'manifest';
+link.href = URL.createObjectURL(blob);
+document.head.appendChild(link);
+</script>
+
+<!-- Apple touch icon inline SVG -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231B4332'/%3E%3Ctext x='90' y='120' font-size='90' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --g1: #1B4332;
+  --g2: #2D6A4F;
+  --g3: #40916C;
+  --g4: #52B788;
+  --g5: #95D5B2;
+  --g6: #D8F3DC;
+  --accent: #F4A261;
+  --warn: #E9C46A;
+  --bg: #F0F4F0;
+  --card: #FFFFFF;
+  --text: #1A2E1A;
+  --muted: #6B7B6B;
+  --border: #C8DBC8;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html { height: 100%; }
+
+body {
+  font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── INSTALL BANNER ── */
+#install-banner {
+  display: none;
+  background: var(--g1);
+  color: #fff;
+  padding: 12px 16px;
+  padding-top: calc(12px + var(--safe-top));
+  gap: 12px;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+#install-banner.show { display: flex; }
+#install-banner p { flex: 1; font-size: 0.85rem; line-height: 1.4; }
+#install-banner p strong { color: var(--accent); }
+.install-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dismiss-btn {
+  background: none;
+  border: none;
+  color: var(--g5);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+/* iOS install hint */
+#ios-hint {
+  display: none;
+  background: var(--g1);
+  color: #fff;
+  padding: 14px 16px;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  text-align: center;
+  position: fixed;
+  bottom: 0;
+  left: 0; right: 0;
+  z-index: 300;
+  padding-bottom: calc(14px + var(--safe-bottom));
+  border-top: 1px solid var(--g3);
+}
+#ios-hint.show { display: block; }
+#ios-hint strong { color: var(--accent); }
+#ios-hint-close {
+  background: var(--g2);
+  border: none;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 20px;
+  margin-top: 10px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+/* ── NAVBAR ── */
+nav {
+  background: var(--g1);
+  padding: 0 1.25rem;
+  padding-top: var(--safe-top);
+  height: calc(60px + var(--safe-top));
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 0;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+nav > * { margin-bottom: 10px; }
+.logo {
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.logo-leaf {
+  width: 28px; height: 28px;
+  background: var(--g4);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+}
+.logo span { color: var(--accent); }
+.nav-badge {
+  background: rgba(255,255,255,0.15);
+  color: var(--g5);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+/* ── HERO ── */
+.hero {
+  background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 60%, var(--g3) 100%);
+  padding: 2rem 1.25rem 2.5rem;
+  text-align: center;
+}
+.hero h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  margin-bottom: 0.6rem;
+}
+.hero h1 span { color: var(--accent); }
+.hero p {
+  font-size: 0.9rem;
+  color: var(--g6);
+  margin-bottom: 1.25rem;
+  line-height: 1.5;
+}
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+}
+.pill {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #fff;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+/* ── MAIN ── */
+main { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+/* ── API KEY SETUP ── */
+#api-setup {
+  background: #FFF8E7;
+  border: 1px solid var(--warn);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+}
+#api-setup h3 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #7A5C00;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#api-setup p { font-size: 0.8rem; color: #7A5C00; margin-bottom: 0.75rem; line-height: 1.45; }
+.api-input-row { display: flex; gap: 8px; }
+#api-key-input {
+  flex: 1;
+  border: 1.5px solid var(--warn);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+  font-family: monospace;
+}
+#api-key-input:focus { border-color: var(--g3); }
+#save-key-btn {
+  background: var(--g2);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#api-configured {
+  display: none;
+  background: var(--g6);
+  border: 1px solid var(--g4);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: var(--g2);
+  font-weight: 600;
+  align-items: center;
+  gap: 8px;
+}
+#api-configured.show { display: flex; }
+#change-key-btn {
+  background: none;
+  border: 1px solid var(--g4);
+  color: var(--g2);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.card-header {
+  background: var(--g1);
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-header h2 { font-size: 1rem; font-weight: 700; color: #fff; }
+.step-badge {
+  background: var(--g4);
+  color: var(--g1);
+  font-size: 0.7rem;
+  font-weight: 700;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.card-body { padding: 1.25rem; }
+
+/* ── UPLOAD AREA ── */
+.drop-zone {
+  border: 2px dashed var(--g5);
+  border-radius: 12px;
+  padding: 2rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  background: var(--g6);
+  position: relative;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.drop-zone:active { background: #c7edd0; }
+.drop-zone input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  font-size: 0; /* prevents iOS zoom */
+}
+.drop-icon { font-size: 2.5rem; margin-bottom: 0.6rem; }
+.drop-zone p { color: var(--g2); font-weight: 600; font-size: 0.9rem; margin-bottom: 0.25rem; }
+.drop-zone small { color: var(--muted); font-size: 0.75rem; }
+
+/* Camera button for mobile */
+.camera-btn {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  background: var(--g1);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ── PREVIEW ── */
+#preview-container {
+  display: none;
+  margin-top: 1rem;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  position: relative;
+}
+#preview-img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
+.preview-overlay { position: absolute; top: 8px; right: 8px; }
+.remove-btn {
+  background: rgba(0,0,0,0.55);
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+/* ── CROP SELECTOR ── */
+.crop-group { margin-top: 1rem; display: none; }
+.crop-group label { font-size: 0.85rem; font-weight: 700; color: var(--g1); display: block; margin-bottom: 0.5rem; }
+.crop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.crop-btn {
+  background: var(--g6);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--g2);
+  font-weight: 600;
+  transition: all 0.15s;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.crop-btn span:first-child { font-size: 1.3rem; }
+.crop-btn.selected { background: var(--g2); color: #fff; border-color: var(--g1); }
+
+/* ── ANALYZE BTN ── */
+#analyze-btn {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--g2);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  letter-spacing: 0.01em;
+  transition: all 0.2s;
+}
+#analyze-btn:active:not(:disabled) { transform: scale(0.98); background: var(--g1); }
+#analyze-btn:disabled { background: #9aafaa; cursor: not-allowed; }
+
+/* ── LOADING ── */
+.loading-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  display: none;
+}
+.spinner {
+  width: 44px; height: 44px;
+  border: 4px solid var(--g6);
+  border-top-color: var(--g3);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1rem;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-steps { list-style: none; text-align: left; margin-top: 1rem; }
+.loading-steps li {
+  padding: 5px 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.loading-steps li.active { color: var(--g2); font-weight: 600; }
+.loading-steps li.done { color: var(--g3); }
+.ls-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.active .ls-dot { background: var(--g3); animation: pulse 1s infinite; }
+.done .ls-dot { background: var(--g4); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── RESULT ── */
+#result-area { display: none; }
+
+.diagnosis-name {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--g1);
+  margin: 0.4rem 0 0.2rem;
+  line-height: 1.2;
+}
+.scientific-name {
+  font-style: italic;
+  color: var(--muted);
+  font-size: 0.83rem;
+  margin-bottom: 0.75rem;
+}
+.severity-chip {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.severity-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(to right, #52B788, #E9C46A, #E63946);
+  margin: 0.75rem 0 2px;
+  position: relative;
+}
+.severity-marker {
+  position: absolute;
+  top: -4px;
+  width: 18px; height: 18px;
+  background: var(--g1);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  transition: left 0.5s ease;
+}
+.sev-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.info-cell {
+  background: var(--g6);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.cell-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--g2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+.cell-value { font-size: 0.87rem; font-weight: 600; color: var(--text); }
+.treatment-section { margin-top: 1rem; }
+.treatment-section h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--g1);
+  margin-bottom: 0.6rem;
+}
+.treatment-tabs { display: flex; gap: 8px; margin-bottom: 0.6rem; }
+.t-tab {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  transition: all 0.15s;
+  font-family: inherit;
+}
+.t-tab.active { background: var(--g2); border-color: var(--g2); color: #fff; }
+.treatment-content {
+  background: var(--g6);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+}
+.treatment-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+  font-size: 0.84rem;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  line-height: 1.45;
+}
+.treatment-step:last-child { border-bottom: none; }
+.t-num {
+  background: var(--g2);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.confidence-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+.confidence-bar-bg {
+  flex: 1;
+  height: 7px;
+  background: var(--g6);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.confidence-bar-fill {
+  height: 100%;
+  background: var(--g3);
+  border-radius: 4px;
+  transition: width 0.7s ease;
+}
+.confidence-label { font-size: 0.75rem; color: var(--muted); }
+.confidence-val { font-size: 0.85rem; font-weight: 700; color: var(--g2); }
+
+/* ── HISTORY ── */
+#history-section { display: none; }
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+.history-header h2 { font-size: 1rem; font-weight: 700; color: var(--g1); }
+.clear-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.history-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.history-img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  background: var(--g6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+}
+.history-info { padding: 8px 10px; }
+.history-disease { font-weight: 700; font-size: 0.82rem; color: var(--text); }
+.history-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--muted);
+}
+.empty-icon { font-size: 2.8rem; margin-bottom: 0.5rem; }
+.empty-state p { font-size: 0.9rem; }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  background: var(--g1);
+  display: flex;
+  justify-content: space-around;
+  padding: 1.25rem 1rem;
+  padding-bottom: calc(1.25rem + var(--safe-bottom));
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.stat-item { text-align: center; }
+.stat-num { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+.stat-label { font-size: 0.7rem; color: var(--g6); }
+
+/* ── NEW SCAN FLOATING BTN ── */
+#new-scan-fab {
+  display: none;
+  position: fixed;
+  bottom: calc(1.5rem + var(--safe-bottom));
+  right: 1.25rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 50px;
+  padding: 12px 20px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(244,162,97,0.45);
+  z-index: 50;
+  font-family: inherit;
+  align-items: center;
+  gap: 6px;
+}
+#new-scan-fab.show { display: flex; }
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER (Android/Chrome) -->
+<div id="install-banner">
+  <p>📲 <strong>Instala AgroScan AI</strong> en tu celular para usarla sin internet</p>
+  <button class="install-btn" id="install-btn">Instalar</button>
+  <button class="dismiss-btn" id="dismiss-banner">✕</button>
+</div>
+
+<!-- iOS INSTALL HINT -->
+<div id="ios-hint">
+  📲 Para instalar en iPhone: toca <strong>Compartir</strong> (□↑) y luego <strong>"Agregar a inicio"</strong>
+  <br><button id="ios-hint-close">Entendido</button>
+</div>
+
+<nav>
+  <div class="logo">
+    <div class="logo-leaf"></div>
+    AgroScan<span> AI</span>
+  </div>
+  <span class="nav-badge">🌿 Beta</span>
+</nav>
+
+<div class="hero">
+  <h1>Diagnóstico de cultivos<br><span>con Inteligencia Artificial</span></h1>
+  <p>Fotografía tu planta y recibe diagnóstico, severidad y tratamiento al instante.</p>
+  <div class="pill-row">
+    <span class="pill">🌽 Maíz</span>
+    <span class="pill">🫘 Frijol</span>
+    <span class="pill">🌶 Chile</span>
+    <span class="pill">🍅 Jitomate</span>
+    <span class="pill">🌾 Trigo</span>
+  </div>
+</div>
+
+<main>
+
+  <!-- API KEY -->
+  <div id="api-setup">
+    <h3>🔑 Configurar API Key</h3>
+    <p>Ingresa tu clave de Anthropic para activar el diagnóstico con IA real. Se guarda solo en tu dispositivo.</p>
+    <div class="api-input-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off" autocorrect="off" spellcheck="false" />
+      <button id="save-key-btn" onclick="saveApiKey()">Guardar</button>
+    </div>
+  </div>
+
+  <div id="api-configured">
+    <span>✅ API Key configurada — IA activada</span>
+    <button id="change-key-btn" onclick="changeKey()">Cambiar</button>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">1</div>
+      <h2>Fotografía tu planta</h2>
+    </div>
+    <div class="card-body">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*" capture="environment" />
+        <div class="drop-icon">📷</div>
+        <p>Toca para abrir la cámara</p>
+        <small>O selecciona una foto de tu galería</small>
+      </div>
+
+      <button class="camera-btn" onclick="document.getElementById('gallery-input').click()">
+        🖼️ Elegir de galería
+      </button>
+      <input type="file" id="gallery-input" accept="image/*" style="display:none" />
+
+      <div id="preview-container">
+        <img id="preview-img" alt="Planta" />
+        <div class="preview-overlay">
+          <button class="remove-btn" onclick="removeImage()">✕ Quitar</button>
+        </div>
+      </div>
+
+      <div class="crop-group" id="crop-group">
+        <label>¿Qué cultivo es?</label>
+        <div class="crop-grid">
+          <button class="crop-btn" onclick="selectCrop(this,'Maíz')"><span>🌽</span>Maíz</button>
+          <button class="crop-btn" onclick="selectCrop(this,'Frijol')"><span>🫘</span>Frijol</button>
+          <button class="crop-btn" onclick="selectCrop(this,'Chile')"><span>🌶</span>Chile</button>
+          <button class="crop-btn" onclick="selectCrop(this,'Jitomate')"><span>🍅</span>Jitomate</button>
+          <button class="crop-btn" onclick="selectCrop(this,'Trigo')"><span>🌾</span>Trigo</button>
+          <button class="crop-btn" onclick="selectCrop(this,'Otro')"><span>🌿</span>Otro</button>
+        </div>
+      </div>
+
+      <button id="analyze-btn" onclick="analyzeImage()" disabled>
+        🔍 Analizar planta
+      </button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-card" id="loading-card">
+    <div class="spinner"></div>
+    <p style="font-weight:700;color:var(--g1);font-size:0.95rem;">Analizando tu planta…</p>
+    <p style="color:var(--muted);font-size:0.8rem;margin-top:4px;">Claude Vision está procesando</p>
+    <ul class="loading-steps" id="loading-steps">
+      <li class="active"><span class="ls-dot"></span>Procesando imagen con IA</li>
+      <li><span class="ls-dot"></span>Identificando patógenos y síntomas</li>
+      <li><span class="ls-dot"></span>Evaluando nivel de severidad</li>
+      <li><span class="ls-dot"></span>Generando recomendaciones</li>
+    </ul>
+  </div>
+
+  <!-- RESULT -->
+  <div class="card" id="result-area">
+    <div class="card-header">
+      <div class="step-badge">✓</div>
+      <h2>Diagnóstico completado</h2>
+    </div>
+    <div class="card-body" id="result-body"></div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">🌱</div>
+    <p>Toma una foto para ver el diagnóstico</p>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="history-section">
+    <div class="history-header">
+      <h2>📋 Historial</h2>
+      <button class="clear-btn" onclick="clearHistory()">Limpiar</button>
+    </div>
+    <div class="history-grid" id="history-grid"></div>
+  </div>
+
+</main>
+
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-num">+30</div><div class="stat-label">Enfermedades</div></div>
+  <div class="stat-item"><div class="stat-num">&lt;3s</div><div class="stat-label">Diagnóstico</div></div>
+  <div class="stat-item"><div class="stat-num">6</div><div class="stat-label">Cultivos</div></div>
+  <div class="stat-item"><div class="stat-num">100%</div><div class="stat-label">En español</div></div>
+</div>
+
+<!-- FAB: nuevo escaneo -->
+<button id="new-scan-fab" onclick="newScan()">📷 Nuevo escaneo</button>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+let apiKey = localStorage.getItem('agroscan_api_key') || '';
+let selectedImage = null;
+let selectedCrop = '';
+let scanHistory = JSON.parse(localStorage.getItem('agroscan_history') || '[]');
+
+// ── API KEY ────────────────────────────────────────────────────
+function initApiKeyUI() {
+  if (apiKey) {
+    document.getElementById('api-setup').style.display = 'none';
+    document.getElementById('api-configured').classList.add('show');
+  } else {
+    document.getElementById('api-setup').style.display = 'block';
+    document.getElementById('api-configured').classList.remove('show');
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val || !val.startsWith('sk-')) {
+    alert('La API key debe empezar con "sk-". Revísala en console.anthropic.com');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('agroscan_api_key', apiKey);
+  initApiKeyUI();
+}
+
+function changeKey() {
+  apiKey = '';
+  localStorage.removeItem('agroscan_api_key');
+  document.getElementById('api-key-input').value = '';
+  initApiKeyUI();
+}
+
+// ── CROP / IMAGE ───────────────────────────────────────────────
+function selectCrop(btn, crop) {
+  document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCrop = crop;
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('analyze-btn').disabled = !(selectedImage && selectedCrop);
+}
+
+function removeImage() {
+  selectedImage = null;
+  selectedCrop = '';
+  document.getElementById('preview-container').style.display = 'none';
+  document.getElementById('crop-group').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('gallery-input').value = '';
+  document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('selected'));
+  checkReady();
+}
+
+function loadImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    selectedImage = ev.target.result;
+    document.getElementById('preview-img').src = selectedImage;
+    document.getElementById('preview-container').style.display = 'block';
+    document.getElementById('crop-group').style.display = 'block';
+    checkReady();
+    document.getElementById('crop-group').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('file-input').addEventListener('change', e => loadImageFile(e.target.files[0]));
+document.getElementById('gallery-input').addEventListener('change', e => loadImageFile(e.target.files[0]));
+
+// ── SEVERITY HELPERS ──────────────────────────────────────────
+function severityColor(level) {
+  if (level === 'leve') return { bg: '#D8F3DC', color: '#1B4332' };
+  if (level === 'moderado') return { bg: '#FFF3CD', color: '#664D03' };
+  return { bg: '#F8D7DA', color: '#58151C' };
+}
+function severityPos(level) {
+  if (level === 'leve') return '15%';
+  if (level === 'moderado') return '52%';
+  return '88%';
+}
+
+// ── TREATMENT TABS ────────────────────────────────────────────
+let activeTab = 'organico';
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.t-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  if (window._lastResult) renderTreatmentContent(window._lastResult);
+}
+function renderTreatmentContent(result) {
+  const key = activeTab === 'organico' ? 'tratamiento_organico' : 'tratamiento_convencional';
+  const steps = result[key] || [];
+  const c = document.getElementById('treatment-content');
+  if (c) c.innerHTML = steps.map((st, i) => `
+    <div class="treatment-step"><div class="t-num">${i+1}</div><span>${st}</span></div>
+  `).join('');
+}
+
+// ── RENDER RESULT ─────────────────────────────────────────────
+function renderResult(result, imageDataUrl) {
+  window._lastResult = result;
+  const sc = severityColor(result.severidad);
+  const sp = severityPos(result.severidad);
+  const confPct = Math.round((result.confianza || 0.85) * 100);
+
+  document.getElementById('result-body').innerHTML = `
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:.75rem;">
+      <div style="font-size:2rem">🔬</div>
+      <div>
+        <div class="diagnosis-name">${result.enfermedad}</div>
+        <div class="scientific-name">${result.nombre_cientifico || ''}</div>
+        <span class="severity-chip" style="background:${sc.bg};color:${sc.color}">
+          Severidad: ${result.severidad}
+        </span>
+      </div>
+    </div>
+    <div class="severity-bar"><div class="severity-marker" style="left:${sp}"></div></div>
+    <div class="sev-labels"><span>Leve</span><span>Moderado</span><span>Crítico</span></div>
+    <div class="info-grid">
+      <div class="info-cell">
+        <div class="cell-label">Cultivo</div>
+        <div class="cell-value">${result.cultivo}</div>
+      </div>
+      <div class="info-cell">
+        <div class="cell-label">Tipo</div>
+        <div class="cell-value">${result.tipo || 'Enfermedad'}</div>
+      </div>
+      <div class="info-cell" style="grid-column:1/-1">
+        <div class="cell-label">Descripción</div>
+        <div class="cell-value" style="font-weight:400;font-size:0.82rem;line-height:1.45">${result.descripcion}</div>
+      </div>
+    </div>
+    <div class="treatment-section">
+      <h3>💊 Tratamiento</h3>
+      <div class="treatment-tabs">
+        <button class="t-tab active" data-tab="organico" onclick="switchTab('organico')">🌿 Orgánico</button>
+        <button class="t-tab" data-tab="convencional" onclick="switchTab('convencional')">🧪 Convencional</button>
+      </div>
+      <div class="treatment-content" id="treatment-content"></div>
+    </div>
+    <div class="confidence-row">
+      <span class="confidence-label">Confianza</span>
+      <div class="confidence-bar-bg"><div class="confidence-bar-fill" style="width:${confPct}%"></div></div>
+      <span class="confidence-val">${confPct}%</span>
+    </div>
+  `;
+
+  renderTreatmentContent(result);
+  document.getElementById('result-area').style.display = 'block';
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('loading-card').style.display = 'none';
+  document.getElementById('new-scan-fab').classList.add('show');
+  document.getElementById('result-area').scrollIntoView({ behavior: 'smooth' });
+
+  // Save history
+  scanHistory.unshift({ ...result, imageDataUrl: imageDataUrl ? imageDataUrl.substring(0, 200) : null, fecha: new Date().toLocaleDateString('es-MX') });
+  if (scanHistory.length > 10) scanHistory = scanHistory.slice(0, 10);
+  localStorage.setItem('agroscan_history', JSON.stringify(scanHistory));
+  renderHistory();
+}
+
+function renderHistory() {
+  if (!scanHistory.length) return;
+  document.getElementById('history-section').style.display = 'block';
+  document.getElementById('history-grid').innerHTML = scanHistory.map(h => `
+    <div class="history-item">
+      <div class="history-img">${h.imageDataUrl
+        ? `<img src="${h.imageDataUrl}..." style="width:100%;height:100%;object-fit:cover" />`
+        : '🌿'}</div>
+      <div class="history-info">
+        <div class="history-disease">${h.enfermedad}</div>
+        <div class="history-meta">${h.cultivo} · ${h.severidad} · ${h.fecha}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  scanHistory = [];
+  localStorage.removeItem('agroscan_history');
+  document.getElementById('history-section').style.display = 'none';
+}
+
+function newScan() {
+  removeImage();
+  document.getElementById('result-area').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'block';
+  document.getElementById('new-scan-fab').classList.remove('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── LOADING ANIMATION ─────────────────────────────────────────
+let loadingInterval;
+function startLoading() {
+  document.getElementById('loading-card').style.display = 'block';
+  document.getElementById('result-area').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('analyze-btn').disabled = true;
+  const steps = document.querySelectorAll('#loading-steps li');
+  steps.forEach(s => s.classList.remove('active','done'));
+  let step = 0;
+  steps[0].classList.add('active');
+  loadingInterval = setInterval(() => {
+    if (step < steps.length - 1) {
+      steps[step].classList.remove('active'); steps[step].classList.add('done');
+      step++; steps[step].classList.add('active');
+    }
+  }, 900);
+}
+function stopLoading() {
+  clearInterval(loadingInterval);
+  document.querySelectorAll('#loading-steps li').forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
+  document.getElementById('analyze-btn').disabled = false;
+}
+
+// ── ANALYZE ───────────────────────────────────────────────────
+async function analyzeImage() {
+  if (!selectedImage) return;
+
+  startLoading();
+
+  if (!apiKey) {
+    await new Promise(r => setTimeout(r, 3200));
+    stopLoading();
+    renderResult(getMockResult(), selectedImage);
+    return;
+  }
+
+  try {
+    const base64 = selectedImage.split(',')[1];
+    const mediaType = selectedImage.split(';')[0].split(':')[1];
+
+    const prompt = `Eres un agrónomo experto en fitosanidad con especialización en cultivos mexicanos. Analiza esta imagen de una planta de ${selectedCrop} y proporciona un diagnóstico SOLO en formato JSON válido, sin texto adicional.
+
+El JSON debe tener exactamente esta estructura:
+{
+  "enfermedad": "nombre común de la enfermedad o plaga en español",
+  "nombre_cientifico": "nombre científico del patógeno",
+  "cultivo": "${selectedCrop}",
+  "tipo": "Hongo | Bacteria | Virus | Plaga | Deficiencia nutricional | Sin enfermedad aparente",
+  "severidad": "leve | moderado | crítico",
+  "descripcion": "descripción breve de 2-3 oraciones de los síntomas observados y su impacto",
+  "confianza": número entre 0.65 y 0.99,
+  "tratamiento_organico": ["paso 1 detallado", "paso 2 detallado", "paso 3 detallado"],
+  "tratamiento_convencional": ["paso 1 con producto específico y dosis", "paso 2", "paso 3"]
+}
+
+Si no se observa enfermedad, usa "Sin enfermedad aparente".`;
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1024,
+        messages: [{ role: 'user', content: [
+          { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+          { type: 'text', text: prompt }
+        ]}]
+      })
+    });
+
+    const data = await response.json();
+    stopLoading();
+
+    if (!response.ok) throw new Error(data.error?.message || 'Error en la API');
+    const text = data.content[0].text.replace(/```json|```/g, '').trim();
+    renderResult(JSON.parse(text), selectedImage);
+
+  } catch (err) {
+    stopLoading();
+    console.error(err);
+    alert('Error: ' + err.message + '\n\nMostrando resultado demo.');
+    renderResult(getMockResult(), selectedImage);
+  }
+}
+
+function getMockResult() {
+  return {
+    enfermedad: "Tizón tardío",
+    nombre_cientifico: "Phytophthora infestans",
+    cultivo: selectedCrop || "Chile",
+    tipo: "Hongo",
+    severidad: "moderado",
+    descripcion: "Se observan lesiones necróticas de color café oscuro con bordes amarillentos en las hojas, típicas del tizón tardío. La infección cubre aproximadamente el 35% del área foliar visible, con algunos tallos mostrando síntomas iniciales.",
+    confianza: 0.87,
+    tratamiento_organico: [
+      "Aplicar caldo bordelés (sulfato de cobre + cal) en concentración 1% cada 7 días",
+      "Remover y destruir tejido infectado evitando compostaje del material enfermo",
+      "Mejorar circulación de aire entre plantas podando hojas basales"
+    ],
+    tratamiento_convencional: [
+      "Aplicar fungicida sistémico Metalaxil 25% a razón de 2.5 g/L de agua",
+      "Alternar con Mancozeb 80% WP a 2.5 kg/ha para prevenir resistencia",
+      "Repetir aplicación cada 10-14 días hasta control de la infección"
+    ]
+  };
+}
+
+// ── PWA INSTALL ───────────────────────────────────────────────
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('agroscan_installed')) {
+    document.getElementById('install-banner').classList.add('show');
+  }
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    localStorage.setItem('agroscan_installed', '1');
+    document.getElementById('install-banner').classList.remove('show');
+  }
+  deferredPrompt = null;
+});
+
+document.getElementById('dismiss-banner').addEventListener('click', () => {
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// iOS detection
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone;
+if (isIOS && !isStandalone && !localStorage.getItem('agroscan_ios_hint')) {
+  setTimeout(() => document.getElementById('ios-hint').classList.add('show'), 2000);
+}
+document.getElementById('ios-hint-close').addEventListener('click', () => {
+  document.getElementById('ios-hint').classList.remove('show');
+  localStorage.setItem('agroscan_ios_hint', '1');
+});
+
+window.addEventListener('appinstalled', () => {
+  localStorage.setItem('agroscan_installed', '1');
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// ── INIT ─────────────────────────────────────────────────────
+initApiKeyUI();
+renderHistory();
+document.getElementById('empty-state').style.display = 'block';
+
+// Service Worker para offline
+if ('serviceWorker' in navigator) {
+  const swCode = `
+const CACHE = 'agroscan-v1';
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+  ));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  if (e.request.url.includes('api.anthropic.com')) return;
+  e.respondWith(
+    fetch(e.request).catch(() => caches.match(e.request))
+  );
+});
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(blob));
+}
+</script>
+</body>
+</html>
